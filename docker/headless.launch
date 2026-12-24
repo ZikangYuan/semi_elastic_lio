@@ -1,0 +1,32 @@
+<launch>
+  <!-- The upstream launch files without RViz, with the config and the output folder as arguments. -->
+  <arg name="config" />
+  <arg name="output_path" />
+  <arg name="utbm" default="false" />
+  <arg name="beta" default="" />
+  <arg name="motion" default="" />
+
+  <rosparam command="load" file="$(find semi_elastic_lio)/config/$(arg config)" />
+  <group unless="$(eval arg('beta') == '')">
+    <param name="/icp_options/beta_location_consistency" type="double" value="$(arg beta)" />
+    <param name="/icp_options/beta_orientation_consistency" type="double" value="$(arg beta)" />
+    <param name="/icp_options/beta_constant_velocity" type="double" value="$(arg beta)" />
+  </group>
+  <!-- CONTINUOUS also selects the point-to-plane factor on both states (src/lioOptimization.cpp). -->
+  <group unless="$(eval arg('motion') == '')">
+    <param name="/odometry_options/motion_compensation" type="string" value="$(arg motion)" />
+  </group>
+  <param name="debug_output" type="bool" value="0" />
+  <param name="output_path" type="string" value="$(arg output_path)" />
+  <node pkg="semi_elastic_lio" type="lio_optimization" name="lio_optimization" output="screen" required="true" />
+
+  <!-- As in launch/lio_utbm.launch: packets of the left HDL-32E to point clouds. -->
+  <node if="$(arg utbm)" pkg="velodyne_pointcloud" type="cloud_node" name="cloud_node">
+    <remap from="/velodyne_packets" to="/hdl32e_left/velodyne_packets" />
+    <param name="calibration" value="$(find velodyne_pointcloud)/params/32db.yaml" />
+    <param name="min_range" value="0.4" />
+    <param name="max_range" value="130.0" />
+    <param name="view_direction" value="3.1415926" />
+    <param name="view_width" value="5.4769" />
+  </node>
+</launch>
